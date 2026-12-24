@@ -14,7 +14,7 @@ async function boot(){
   }
   for(const key of ['H','F3']){
    status.textContent='Alustetaan '+(key==='H'?'Harrin ääntä':'naisääntä')+' ja tarkistetaan puhesynteesi…';
-   const w=new Worker(key==='H'?'harri23.js':'synth21.js');preparedWorkers.set(key,w);
+   const w=new Worker(key==='H'?'harri23.js?v=121':'synth21.js?v=121');preparedWorkers.set(key,w);
    await new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(Error('Puhemallin alustus ei valmistunut.')),240000);
     const finish=(error)=>{clearTimeout(timer);w.onmessage=null;w.onerror=null;w.onmessageerror=null;error?reject(error):resolve()};
