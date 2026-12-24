@@ -1,5 +1,13 @@
 const $=i=>document.getElementById(i),txt=$('txt'),rate=$('rate'),gap=$('gap'),play=$('play'),native=window.Device;
 const msg=m=>{if($('status').textContent!==m)$('status').textContent=m};
+const mediaMode=!native&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const media=mediaMode?new Audio():null;
+let mediaUrl=null;
+function wavBlob(x){const b=new ArrayBuffer(44+x.length*2),v=new DataView(b);const tag=(p,t)=>{for(let i=0;i<t.length;i++)v.setUint8(p+i,t.charCodeAt(i))};tag(0,'RIFF');v.setUint32(4,b.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,HZ,true);v.setUint32(28,HZ*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,x.length*2,true);for(let i=0;i<x.length;i++)v.setInt16(44+i*2,Math.max(-32768,Math.min(32767,x[i]*32767)),true);return new Blob([b],{type:'audio/wav'})}
+function mediaSet(x){media.pause();if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=URL.createObjectURL(wavBlob(x));media.src=mediaUrl}
+function mediaUnlock(r){mediaSet(new Float32Array(HZ/10));media.play().catch(e=>{if(run===r)msg('Äänentoisto: '+e.message)});}
+function mediaTick(r){if(run!==r||r.paused)return;if(r.mediaPlaying)return;if(r.waitUntil&&Date.now()<r.waitUntil)return;const item=r.items[r.i];if(!item.parts){msg('Valmistellaan puhetta…');pump();return}r.mediaPlaying=true;mediaSet(item.parts[0]);media.playbackRate=+rate.value;media.preservesPitch=true;media.onended=()=>{if(run!==r)return;r.mediaPlaying=false;const dest=after(r,{index:r.i});if(!dest)return halt(r.demo?'Näyte päättyi.':'Luettu loppuun.');r.i=dest.index;r.waitUntil=Date.now()+1000*spacing(dest.kind);pump()};media.play().then(()=>{if(run===r)msg(progress(r))}).catch(e=>{if(run!==r)return;r.mediaPlaying=false;r.paused=true;ui();msg('Paina Jatka: '+e.message)})}
+
 let voice='H';
 try{if(localStorage.eleapuVoice21==='F3')voice='F3'}catch{}
 function showVoice(){
@@ -50,6 +58,7 @@ function stopSource(seg){
  seg.node.disconnect()
 }
 function halt(m=''){
+ if(mediaMode&&media){media.onended=null;media.pause()}
  if(run){clearInterval(run.timer);stopSource(run.current);stopSource(run.next)}
  run=null;ui();msg(m)
 }
@@ -98,7 +107,7 @@ function pump(){
  const item=windowItems.find(x=>!x.parts);
  if(!item)return;
  if(!worker){
-  const w=worker=preparedWorkers.get(r.voice)||new Worker(r.voice==='H'?'harri23.js':'synth21.js');
+  const w=worker=preparedWorkers.get(r.voice)||new Worker(r.voice==='H'?'harri23.js?v=120':'synth21.js');
   const error=()=>{
    if(worker!==w)return;
    const job=busy;clearTimeout(job?.timer);busy=null;worker=null;loaded=false;w.terminate();preparedWorkers.delete(r.voice);
@@ -111,7 +120,7 @@ function pump(){
    if(d.error||!d.samples?.length)return error();
    clearTimeout(job.timer);busy=null;loaded=true;
    if(job.r===run||run&&!run.demo&&run.voice===job.r.voice&&run.items.slice(run.i,run.i+7).some(x=>x.text===job.item.text)){
-    prepareParts(job.item,job.r.voice==='H'?harriAudio(smoothHarriPauses(d.samples,job.item.text)):renderSpeech(d.samples));
+    prepareParts(job.item,job.r.voice==='H'?cleanHarri(d.samples):renderSpeech(d.samples));
     remember(chunkKey(job.r,job.item),job.item.parts);
    }
    pump();
@@ -151,6 +160,7 @@ function schedule(r,point,time,offset=0){
  return {...point,node,start,speed,offset,end:start+b.duration-pos}
 }
 function tick(r){
+ if(mediaMode)return mediaTick(r);
  if(r!==run||r.paused||ctx?.state!=='running')return;
  const now=ctx.currentTime;
  if(!r.current){
@@ -181,7 +191,7 @@ function tick(r){
  }else msg(progress(r))
 }
 function retime(changeSpeed){
- const r=run;if(!r?.current)return;
+ const r=run;if(mediaMode){if(media)media.playbackRate=+rate.value;return}if(!r?.current)return;
  if(!r.paused)tick(r);
  if(run!==r)return;
  stopSource(r.next);r.next=null;
@@ -205,10 +215,11 @@ function start(demo,at=0,paused=false){
  if(!items.length){txt.focus();return msg('Kirjoita tai liitä ensin teksti.')}
  const r=run={demo,items,voice,i:Math.min(at,items.length-1),paused,current:null,next:null};ui();
  try{
+  if(mediaMode){if(!paused)mediaUnlock(r)}else{
   if(ctx&&!paused&&ctx.state!=='running'){ctx.close().catch(()=>{});ctx=null}
   if(!ctx||ctx.state==='closed')ctx=new (window.AudioContext||window.webkitAudioContext)();
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  if(!paused)unlock(r);else msg('Tauolla')
+  if(!paused)unlock(r);else msg('Tauolla')}
  }catch{return fail(r)}
  if(demo){
   const key=r.voice;
@@ -225,8 +236,8 @@ function start(demo,at=0,paused=false){
 play.onclick=()=>{
  const r=run;if(!r)return start(!txt.value.trim()&&lastDemo);
  if(!r.paused){
-  r.paused=true;ctx.suspend();msg('Tauolla')
- }else{r.paused=false;unlock(r)}
+  r.paused=true;if(mediaMode)media.pause();else ctx.suspend();msg('Tauolla')
+ }else{r.paused=false;if(mediaMode){if(r.mediaPlaying)media.play().catch(e=>{r.paused=true;ui();msg(e.message)});else mediaTick(r)}else unlock(r)}
  ui()
 };
 $('demo').onclick=()=>run?.demo?halt():start(true);$('stop').onclick=()=>halt();
@@ -275,3 +286,6 @@ $('audioTest').onclick=async()=>{
  }catch(e){testResult=e.name+': '+e.message}reportAudio();
 };
 setInterval(()=>{if(diagnostic.open)reportAudio()},500);
+
+function cleanHarri(raw){const y=new Float32Array(raw.length*2);for(let i=0;i<raw.length;i++){y[2*i]=raw[i];y[2*i+1]=(raw[i]+(raw[i+1]??raw[i]))/2}return y}
+
