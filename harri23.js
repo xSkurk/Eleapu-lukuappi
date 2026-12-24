@@ -49,7 +49,7 @@ async function generate(ids){
  const out=await model.run({
   input:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),
   input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(ids.length)),[1]),
-  scales:new ort.Tensor('float32',Float32Array.of(.34,1.025,.11),[3])
+  scales:new ort.Tensor('float32',Float32Array.of(.667,1,.8),[3])
  });
  return out[model.outputNames[0]].data.slice()
 }
@@ -61,7 +61,7 @@ async function handleMessage({data:{id,text}}){
   phone.callMain(['-l','fi','--input',JSON.stringify([{text:normalized}]),'--espeak_data','/espeak-ng-data']);
   if(!phrases.length)throw Error('phonemes');
   const chunks=[];
-  for(const ids of phrases)chunks.push(await generate(finnishProsody(ids)));
+  for(const ids of phrases)chunks.push(await generate(ids));
   const samples=new Float32Array(chunks.reduce((n,x)=>n+x.length,0));
   let i=0;for(const x of chunks){samples.set(x,i);i+=x.length}
   postMessage({id,samples},[samples.buffer])
