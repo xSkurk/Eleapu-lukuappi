@@ -1,0 +1,52 @@
+body{font-size:18px;color:#102f54;max-width:680px;padding: max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+header{justify-content:space-between;margin:0 4px 14px}
+header img{width:46%;max-width:175px}h1{font-size:clamp(23px,6.2vw,30px);letter-spacing:-.7px;color:#034b9e;margin:0}
+article{border-color:#ccdced;box-shadow:0 3px 14px #034b9e09;padding:14px 14px 3px;margin-bottom:12px;border-radius:20px}
+button{color:#034586;background:#e6f0ff;min-height:50px;border-radius:13px;font-size:18px;padding:0 10px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #0067cd;outline-offset:2px}
+button:disabled{opacity:.68}
+.actions button{flex:auto;gap:7px}.actions svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.9;border-radius:0}
+#open,#yes,#play{background:#034b9e;color:#fff}
+#fileinfo{overflow-wrap:anywhere;margin:9px 0 12px}
+#replace{padding:10px;background:#eef5ff;margin-bottom:8px;border-radius:12px}
+textarea{background:#fbfdff;border:1px solid #97b1cb;padding:11px 12px;border-radius:12px;margin:0;font-size:20px;height:clamp(120px,20vh,260px);color:#112b47;display:block}
+textarea::placeholder{color:#566980}
+#erase,#demo{color:#034b9e;font-size:17px}
+input{accent-color:#034b9e}output,#stop{background:#e3efff;color:#034586}
+#stop{width:auto;padding:0 16px}footer button{font-size:20px;border-radius:15px}
+small,p,details{color:#405672;font-size:16px}
+#status{color:#034586;font-size:17px;font-weight:600}
+#settings{padding:12px 16px 4px}
+#settings input{height:39px;margin:0 0 6px}
+.sample{border-color:#bdd0e6}
+@media(max-width:370px){.actions svg{display:none}.actions button{font-size:16px;padding:0 5px}body{padding-left:9px;padding-right:9px}#stop{padding:0 10px}footer button{font-size:18px}}
+.voices{display:flex;gap:8px;margin:2px 0 16px}
+.voices button{flex:1;background:white;border:2px solid #85a9d2;min-height:52px;padding:0 3px}
+.voices button[aria-pressed=true]{color:white;background:#034b9e;border-color:#034b9e}
+.voices button[aria-pressed=true]:before{content:'✓';font-weight:bold}
+#license{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.5 system-ui}
+@media(max-width:360px){.voices button{font-size:16px;gap:3px}}
+/* Responsive layout revision */
+body{width:100%;overflow-wrap:break-word}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 16px;padding:4px 2px}
+header img{display:block;width:100%;max-width:175px;height:auto;min-width:0}header h1{font-size:clamp(22px,6vw,30px);line-height:1.15;text-align:right;white-space:nowrap}
+article,section,footer,button,textarea,output{min-width:0;max-width:100%}
+.actions,.voices,footer,#replace section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.actions button,.voices button,#replace button{width:100%;min-height:54px;padding:8px 6px;line-height:1.2;font-size:17px}
+.actions svg{flex-shrink:0;width:20px}
+textarea{width:100%;resize:vertical;min-height:130px}
+input[type=range]{display:block;width:100%;max-width:100%;margin-inline:0}
+footer{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}footer button{width:100%;height:auto;min-height:58px;padding:8px;font-size:18px}
+#erase,#demo{min-height:48px;line-height:1.2;padding:6px 4px}.sample{flex-wrap:wrap}output{flex-shrink:0;white-space:nowrap}
+#restart:not([hidden]){display:flex;width:100%;min-height:50px}
+@media(max-width:360px){header{gap:8px}.actions svg{display:none}.actions button,.voices button{font-size:16px}article,#settings{padding-inline:10px}footer button{font-size:16px}}
+
+/* Shared EleApu app header: subtitle aligned to Apu. */
+header.app-header{display:flex;justify-content:center;align-items:center;padding:0;margin:0 0 16px;letter-spacing:normal}
+.app-brand{position:relative;width:min(100%,290px);min-width:0;aspect-ratio:1442/480}
+.app-brand img{display:block;width:100%;max-width:none;height:auto}
+header.app-header h1{position:absolute;left:61.5%;top:70%;margin:0;text-align:left;font-size:clamp(13px,4.2vw,17px);font-weight:550;letter-spacing:0;line-height:1.15;white-space:normal;overflow-wrap:anywhere;max-width:38.5%}
+[hidden]{display:none!important}
+article,section{min-width:0}section{flex-wrap:wrap}#settings section{flex-wrap:nowrap}#settings label{min-width:0}button{overflow-wrap:anywhere}textarea{max-width:100%;box-sizing:border-box}
+
+header.app-header h1,.startup-name{position:absolute;left:auto;right:2.2%;top:70%;margin:0;text-align:right;font-size:clamp(13px,4.2vw,17px);font-weight:550;line-height:1.15;white-space:nowrap;max-width:none} #startup{position:fixed;inset:0;z-index:100;background:#f2f7ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px;overflow:auto} #startup progress{width:min(100%,320px);height:18px;accent-color:#174b80} #startup p{margin:0} #startupRetry{min-height:54px} #startup .app-brand{margin-bottom:20px}

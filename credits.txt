@@ -1,0 +1,6 @@
+ONNX Runtime Web 1.18.0 – https://github.com/microsoft/onnxruntime (MIT)
+Supertonic 3 – Copyright (c) 2026 Supertone Inc. Modified weights (8-bit quantization and file splitting) for EleApu. Model use subject to the BigScience Open RAIL-M license including section 5 and Attachment A in SUPERTONIC.txt. https://huggingface.co/Supertone/supertonic-3
+Harri (fi_FI, medium) – https://huggingface.co/rhasspy/piper-voices/tree/main/fi/fi_FI/harri/medium (CC0 dataset)
+Piper phonemization – https://github.com/diffusion-studio/piper-wasm (npm @diffusionstudio/piper-wasm 1.0.0), https://github.com/rhasspy/piper-phonemize
+eSpeak NG – https://github.com/espeak-ng/espeak-ng (GPL-3.0 or later, see GPL.txt)
+ONNX Runtime Web 1.18.0 – https://github.com/microsoft/onnxruntime (MIT)
