@@ -1,0 +1,54 @@
+name: Import application ZIP
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag containing ZIP
+        required: true
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          mkdir -p /tmp/lukuappi-package
+          gh release download "$TAG" --pattern '*.zip' --dir /tmp/lukuappi-package
+      - name: Extract application
+        run: |
+          python - <<'PY'
+          import pathlib, zipfile, shutil
+          packages=list(pathlib.Path('/tmp/lukuappi-package').glob('*.zip'))
+          assert len(packages)==1, 'Expected exactly one ZIP'
+          with zipfile.ZipFile(packages[0]) as z:
+              names=z.namelist()
+              candidates=[n for n in names if n.endswith('assets/index.html')]
+              assert len(candidates)==1, 'Expected one assets/index.html'
+              prefix=candidates[0][:-len('index.html')]
+              for item in z.infolist():
+                  if not item.filename.startswith(prefix) or item.is_dir(): continue
+                  rel=pathlib.PurePosixPath(item.filename[len(prefix):])
+                  assert not rel.is_absolute() and '..' not in rel.parts and not any(p.startswith('.') for p in rel.parts)
+                  assert item.file_size < 100*1024*1024, f'Too large: {rel}'
+                  assert str(rel) not in ('README.md',), 'Protected file'
+                  target=pathlib.Path(*rel.parts)
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(item) as src, target.open('wb') as dst: shutil.copyfileobj(src,dst)
+          PY
+      - name: Commit application
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          touch .nojekyll
+          git add -A
+          git diff --cached --quiet || git commit -m 'Import application package'
+          git push origin main
