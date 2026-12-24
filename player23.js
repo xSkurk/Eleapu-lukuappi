@@ -151,7 +151,7 @@ function schedule(r,point,time,offset=0){
  return {...point,node,start,speed,offset,end:start+b.duration-pos}
 }
 function tick(r){
- if(r!==run||r.paused)return;
+ if(r!==run||r.paused||ctx?.state!=='running')return;
  const now=ctx.currentTime;
  if(!r.current){
   const first=r.items[r.i];
@@ -193,7 +193,7 @@ function retime(changeSpeed){
  if(!r.paused)tick(r)
 }
 function unlock(r){
- if(ctx.state==='interrupted')ctx.suspend().catch(()=>{});
+ 
 
  ctx.resume().then(()=>tick(r)).catch(()=>{if(run===r){r.paused=true;ui();msg('Käynnistä ääni painamalla Jatka.')}})
 }
@@ -223,6 +223,7 @@ function start(demo,at=0,paused=false){
 }
 play.onclick=()=>{
  const r=run;if(!r)return start(!txt.value.trim()&&lastDemo);
+ if(ctx.state==='interrupted'||ctx.state==='closed'){return start(r.demo,r.i,false)}
  if(!r.paused){
   r.paused=true;ctx.suspend();msg('Tauolla')
  }else{r.paused=false;unlock(r)}
@@ -249,3 +250,14 @@ if(!native){
  $('load').textContent+=' Puhe tuotetaan sovelluksen omilla puhemalleilla.';
  $('tech').innerHTML='<a href="credits.txt">Äänimalli ja ohjelmistot</a>'
 }
+
+// Safari may interrupt Web Audio when the page is backgrounded.
+function recoverAfterReturn(){
+ if(document.hidden)return;
+ if(run && ctx && ctx.state!=='running'){
+  const r=run;halt('Paina Lue ääneen tai Kuuntele näyte jatkaaksesi.');
+  if(ctx){ctx.close().catch(()=>{});ctx=null;}
+ }
+}
+document.addEventListener('visibilitychange',recoverAfterReturn);
+window.addEventListener('pageshow',recoverAfterReturn);
