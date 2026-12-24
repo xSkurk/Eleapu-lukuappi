@@ -151,7 +151,7 @@ function schedule(r,point,time,offset=0){
  return {...point,node,start,speed,offset,end:start+b.duration-pos}
 }
 function tick(r){
- if(r!==run||r.paused)return;
+ if(r!==run||r.paused||ctx?.state!=='running')return;
  const now=ctx.currentTime;
  if(!r.current){
   const first=r.items[r.i];
@@ -193,7 +193,7 @@ function retime(changeSpeed){
  if(!r.paused)tick(r)
 }
 function unlock(r){
- if(ctx.state==='interrupted')ctx.suspend().catch(()=>{});
+ 
 
  ctx.resume().then(()=>tick(r)).catch(()=>{if(run===r){r.paused=true;ui();msg('Käynnistä ääni painamalla Jatka.')}})
 }
@@ -249,3 +249,12 @@ if(!native){
  $('load').textContent+=' Puhe tuotetaan sovelluksen omilla puhemalleilla.';
  $('tech').innerHTML='<a href="credits.txt">Äänimalli ja ohjelmistot</a>'
 }
+
+// Release only the audio output when leaving the foreground. Keep models and PCM cache.
+function releaseAudioOutput(){
+ if(run)halt('Paina Lue ääneen jatkaaksesi.');
+ const old=ctx;ctx=null;
+ if(old&&old.state!=='closed')old.close().catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAudioOutput()});
+window.addEventListener('pagehide',releaseAudioOutput);
