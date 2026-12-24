@@ -2,11 +2,12 @@ const $=i=>document.getElementById(i),txt=$('txt'),rate=$('rate'),gap=$('gap'),p
 const msg=m=>{if($('status').textContent!==m)$('status').textContent=m};
 const mediaMode=!native&&(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const media=mediaMode?new Audio():null;
+if(media){media.preload='auto';media.setAttribute('playsinline','');document.body.appendChild(media);media.hidden=true;}
 let mediaUrl=null;
 function wavBlob(x){const b=new ArrayBuffer(44+x.length*2),v=new DataView(b);const tag=(p,t)=>{for(let i=0;i<t.length;i++)v.setUint8(p+i,t.charCodeAt(i))};tag(0,'RIFF');v.setUint32(4,b.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,HZ,true);v.setUint32(28,HZ*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,x.length*2,true);for(let i=0;i<x.length;i++)v.setInt16(44+i*2,Math.max(-32768,Math.min(32767,x[i]*32767)),true);return new Blob([b],{type:'audio/wav'})}
 function mediaSet(x){media.pause();if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=URL.createObjectURL(wavBlob(x));media.src=mediaUrl}
-function mediaUnlock(r){mediaSet(new Float32Array(HZ/10));media.play().catch(e=>{if(run===r)msg('Äänentoisto: '+e.message)});}
-function mediaTick(r){if(run!==r||r.paused)return;if(r.mediaPlaying)return;if(r.waitUntil&&Date.now()<r.waitUntil)return;const item=r.items[r.i];if(!item.parts){msg('Valmistellaan puhetta…');pump();return}r.mediaPlaying=true;mediaSet(item.parts[0]);media.playbackRate=+rate.value;media.preservesPitch=true;media.onended=()=>{if(run!==r)return;r.mediaPlaying=false;const dest=after(r,{index:r.i});if(!dest)return halt(r.demo?'Näyte päättyi.':'Luettu loppuun.');r.i=dest.index;r.waitUntil=Date.now()+1000*spacing(dest.kind);pump()};media.play().then(()=>{if(run===r)msg(progress(r))}).catch(e=>{if(run!==r)return;r.mediaPlaying=false;r.paused=true;ui();msg('Paina Jatka: '+e.message)})}
+function mediaUnlock(r){media.onended=null;media.muted=false;media.volume=1;mediaSet(new Float32Array(HZ/10));r.unlocking=true;media.play().then(()=>{r.unlocking=false;mediaTick(r)}).catch(e=>{r.unlocking=false;if(run===r){r.paused=true;ui();msg('Äänentoisto: '+e.message)}});}
+function mediaTick(r){if(run!==r||r.paused||r.unlocking)return;if(r.mediaPlaying)return;if(r.waitUntil&&Date.now()<r.waitUntil)return;const item=r.items[r.i];if(!item.parts){msg('Valmistellaan puhetta…');pump();return}r.mediaPlaying=true;mediaSet(item.parts[0]);media.playbackRate=+rate.value;media.preservesPitch=true;media.onended=()=>{if(run!==r)return;r.mediaPlaying=false;const dest=after(r,{index:r.i});if(!dest)return halt(r.demo?'Näyte päättyi.':'Luettu loppuun.');r.i=dest.index;r.waitUntil=Date.now()+1000*spacing(dest.kind);pump()};media.play().then(()=>{if(run===r)msg(progress(r))}).catch(e=>{if(run!==r)return;r.mediaPlaying=false;r.paused=true;ui();msg('Paina Jatka: '+e.message)})}
 
 let voice='H';
 try{if(localStorage.eleapuVoice21==='F3')voice='F3'}catch{}
@@ -107,6 +108,7 @@ function pump(){
  const item=windowItems.find(x=>!x.parts);
  if(!item)return;
  if(!worker){
+  loaded=preparedWorkers.has(r.voice);
   const w=worker=preparedWorkers.get(r.voice)||new Worker(r.voice==='H'?'harri23.js?v=120':'synth21.js');
   const error=()=>{
    if(worker!==w)return;
@@ -168,7 +170,7 @@ function tick(r){
   const target=r.items.slice(r.i,r.i+5);
   const ready=target.filter(i=>i.parts).length;
   if(!first.parts||ready<target.length){
-   msg(!loaded&&!native&&!r.demo?(r.voice==='H'?'Ladataan Harrin ääntä (noin 92 Mt)…':'Ladataan naisääntä (noin 115 Mt)…'):'Valmistellaan puhetta · '+ready+' / '+target.length);
+   msg(!preparedWorkers.has(r.voice)&&!loaded&&!native&&!r.demo?(r.voice==='H'?'Ladataan Harrin ääntä (noin 92 Mt)…':'Ladataan naisääntä (noin 115 Mt)…'):'Valmistellaan puhetta · '+ready+' / '+target.length);
    pump();return
   }
   r.current=schedule(r,{index:r.i,part:0},now);
@@ -215,7 +217,7 @@ function start(demo,at=0,paused=false){
  if(!items.length){txt.focus();return msg('Kirjoita tai liitä ensin teksti.')}
  const r=run={demo,items,voice,i:Math.min(at,items.length-1),paused,current:null,next:null};ui();
  try{
-  if(mediaMode){if(!paused)mediaUnlock(r)}else{
+  if(mediaMode){if(!paused){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}mediaUnlock(r)}}else{
   if(ctx&&!paused&&ctx.state!=='running'){ctx.close().catch(()=>{});ctx=null}
   if(!ctx||ctx.state==='closed')ctx=new (window.AudioContext||window.webkitAudioContext)();
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
@@ -264,6 +266,7 @@ if(!native){
 
 // Release only the audio output when leaving the foreground. Keep models and PCM cache.
 function releaseAudioOutput(){
+ if(media){media.pause();media.onended=null;media.removeAttribute('src');media.load();if(mediaUrl){URL.revokeObjectURL(mediaUrl);mediaUrl=null;}}
  if(run)halt('Paina Lue ääneen jatkaaksesi.');
  const old=ctx;ctx=null;
  if(old&&old.state!=='closed')old.close().catch(()=>{});
