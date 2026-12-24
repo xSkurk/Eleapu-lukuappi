@@ -193,9 +193,10 @@ function retime(changeSpeed){
  if(!r.paused)tick(r)
 }
 function unlock(r){
+ const active=ctx;
  
 
- ctx.resume().then(()=>tick(r)).catch(()=>{if(run===r){r.paused=true;ui();msg('Käynnistä ääni painamalla Jatka.')}})
+ ctx.resume().then(()=>{if(ctx!==active||run!==r)return;if(ctx.state!=='running'){r.paused=true;ui();msg('Äänentoisto: '+ctx.state);return}tick(r)}).catch(()=>{if(run===r){r.paused=true;ui();msg('Käynnistä ääni painamalla Jatka.')}})
 }
 function start(demo,at=0,paused=false){
  lastDemo=demo;
@@ -258,3 +259,19 @@ function releaseAudioOutput(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAudioOutput()});
 window.addEventListener('pagehide',releaseAudioOutput);
+
+const diagnostic=document.createElement('details');
+diagnostic.innerHTML='<summary>Äänentoiston diagnostiikka</summary><button type="button" id="audioTest">Testaa ääni</button><pre id="audioReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+$('status').after(diagnostic);
+let testAudio=null,testResult='Ei testattu';
+function reportAudio(){ $('audioReport').textContent='Äänimoottori: '+(ctx?.state||'ei avattu')+'\nPuhemallit: '+preparedWorkers.size+' / 2\\nÄäninäytteet: '+preparedSamples.size+' / 10\\nToisto: '+(run?'käynnissä':'ei käynnissä')+'\nTila: '+$('status').textContent+'\nTesti: '+testResult; }
+$('audioTest').onclick=async()=>{
+ try{
+ if(testAudio)testAudio.pause();
+ testAudio=new Audio('r23-H0.wav');
+ testAudio.onended=()=>{testResult='WAV päättyi';reportAudio()};
+ testAudio.onerror=()=>{testResult='WAV-virhe '+(testAudio.error?.code||'');reportAudio()};
+ await testAudio.play();testResult='WAV-toisto käynnistyi';
+ }catch(e){testResult=e.name+': '+e.message}reportAudio();
+};
+setInterval(()=>{if(diagnostic.open)reportAudio()},500);
